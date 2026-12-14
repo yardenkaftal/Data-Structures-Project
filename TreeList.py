@@ -16,19 +16,25 @@ signatures and fields. You may add helper methods and fields.
 class AVLNode:
     """A real AVL node or the shared virtual node."""
 
-    def __init__(self, value: str | None):
+    def __init__(self, value: str | None, virtual_node: "AVLNode | None" = None):
         """Store value and initialize the node's links, height, and size."""
         self.value = value
-        self.left = None
-        self.right = None
-        self.parent = None
-        self.height = -1
-        self.size = 0
-        # TODO Set the links, height, and size for your real and virtual nodes.
+        self.parent: "AVLNode | None" = None
 
-    def is_real_node(self) -> bool:
+        if value is not None:
+            self.left = virtual_node
+            self.right = virtual_node
+            self.height = 0
+            self.size = 1
+        else:
+            self.left = None
+            self.right = None
+            self.height = -1
+            self.size = 0
+
+def is_real_node(self) -> bool:
         """Return True for a real node and False for the virtual node."""
-        pass
+        return self.value is not None
 
 
 class TreeList:
@@ -43,12 +49,16 @@ class TreeList:
         """Initialize an empty tree with one shared virtual node."""
         # is_lazy is True for a lazy tree and False for an eager (not lazy) tree.
         self.is_lazy = is_lazy
-        self.root = None
+        self.virtual = AVLNode(None)
+        self.root: AVLNode | None = None
+        self.first_node: AVLNode | None = None
+        self.last_node: AVLNode | None = None
+        self.size = 0
         
 
     def length(self) -> int:
         """Return the number of items."""
-        pass
+        return self.size
 
     def retrieve(self, i: int) -> tuple[AVLNode | None, int]:
         """Return (node, search_time), searching from the root.
@@ -90,19 +100,21 @@ class TreeList:
 
     def first(self) -> AVLNode | None:
         """Return the first node, or None if empty."""
-        pass
+        return self.first_node
 
     def last(self) -> AVLNode | None:
         """Return the last node, or None if empty."""
-        pass
+        return self.last_node
 
     def get_root(self) -> AVLNode | None:
         """return the root of the tree"""
-        pass
+        return self.root
 
     def get_height(self) -> int:
         """Return the tree height, or -1 if empty."""
-        pass
+        if self.root is None or not self.root.is_real_node():
+            return -1
+        return self.root.height
 
     def search(self, val: str) -> int:
         """Return the first index containing val, or -1 if absent."""
