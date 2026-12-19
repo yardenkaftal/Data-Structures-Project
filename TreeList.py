@@ -71,7 +71,100 @@ class TreeList:
         Return (node, search_time, rotations, upwards_traversals, size_updates).
         The node in the result is the newly inserted node.
         """
-        pass
+        new_node = self._create_node(s)
+
+        if self.root is None:
+            self.root = new_node
+            self.first_node = new_node
+            self.last_node = new_node
+            self.size = 1
+            return (new_node, 1, 0, 0, 0)
+
+        orig_i = i
+        curr = self.root
+        nodes_visited = 1
+
+        if i == self.size:
+            while curr.right.is_real_node():
+                curr = curr.right
+                nodes_visited += 1
+            curr.right = new_node
+            new_node.parent = curr
+            self.last_node = new_node
+        else:
+            while True:
+                left_size = curr.left.size
+                if i == left_size:
+                    break
+                elif i < left_size:
+                    curr = curr.left
+                else:
+                    i -= left_size + 1
+                    curr = curr.right
+                nodes_visited += 1
+
+            if not curr.left.is_real_node():
+                curr.left = new_node
+                new_node.parent = curr
+            else:
+                curr = curr.left
+                nodes_visited += 1
+                while curr.right.is_real_node():
+                    curr = curr.right
+                    nodes_visited += 1
+                curr.right = new_node
+                new_node.parent = curr
+
+            if orig_i == 0:
+                self.first_node = new_node
+
+        self.size += 1
+        search_time = nodes_visited + 1
+
+        rotations = 0
+        upwards_traversals = 0
+        size_updates = 0
+
+        curr = new_node.parent
+        while curr is not None:
+            old_height = curr.height
+            self._update_node(curr)
+            bf = self._get_bf(curr)
+
+            if abs(bf) < 2:
+                if curr.height == old_height:
+                    curr = curr.parent
+                    break
+                else:
+                    upwards_traversals += 1
+                    curr = curr.parent
+            else:
+                if bf == 2:
+                    if self._get_bf(curr.left) < 0:
+                        self._rotate_left(curr.left)
+                        new_subroot = self._rotate_right(curr)
+                        rotations += 2
+                    else:
+                        new_subroot = self._rotate_right(curr)
+                        rotations += 1
+                else:  # bf == -2
+                    if self._get_bf(curr.right) > 0:
+                        self._rotate_right(curr.right)
+                        new_subroot = self._rotate_left(curr)
+                        rotations += 2
+                    else:
+                        new_subroot = self._rotate_left(curr)
+                        rotations += 1
+
+                curr = new_subroot.parent
+                break
+
+        while curr is not None:
+            curr.size = 1 + curr.left.size + curr.right.size
+            size_updates += 1
+            curr = curr.parent
+
+        return (new_node, search_time, rotations, upwards_traversals, size_updates)
 
     def finger_insert(self, i: int, s: str) -> tuple[AVLNode, int, int, int, int]:
         """Insert value s at index i, starting the search at the first node.
@@ -106,4 +199,91 @@ class TreeList:
 
     def search(self, val: str) -> int:
         """Return the first index containing val, or -1 if absent."""
-        pass
+        if self.root is None:
+            return -1
+
+        stack = []
+        curr = self.root
+        index = 0
+
+        while stack or curr.is_real_node():
+            while curr.is_real_node():
+                stack.append(curr)
+                curr = curr.left
+
+            curr = stack.pop()
+            if curr.value == val:
+                return index
+            index += 1
+            curr = curr.right
+
+        return -1
+
+    def _create_node(self, value: str) -> AVLNode:
+        """Create a new real node whose children point to the shared virtual node."""
+        node = AVLNode(value)
+        node.left = self.virtual
+        node.right = self.virtual
+        return node
+
+    def _update_node(self, node: AVLNode) -> None:
+        """Update height and size of a real node based on its children."""
+        if node is None or not node.is_real_node():
+            return
+        node.height = 1 + max(node.left.height, node.right.height)
+        node.size = 1 + node.left.size + node.right.size
+
+    def _get_bf(self, node: AVLNode) -> int:
+        """Return the balance factor (left height - right height) of a node."""
+        if node is None or not node.is_real_node():
+            return 0
+        return node.left.height - node.right.height
+
+    def _rotate_right(self, y: AVLNode) -> AVLNode:
+        """Perform a right rotation around y and return the new subtree root (x)."""
+        x = y.left
+        b = x.right
+
+        x.right = y
+        y.left = b
+
+        x.parent = y.parent
+        y.parent = x
+        if b.is_real_node():
+            b.parent = y
+
+        if x.parent is None:
+            self.root = x
+        elif x.parent.left is y:
+            x.parent.left = x
+        else:
+            x.parent.right = x
+
+        self._update_node(y)
+        self._update_node(x)
+        return x
+
+    def _rotate_left(self, x: AVLNode) -> AVLNode:
+        """Perform a left rotation around x and return the new subtree root (y)."""
+        y = x.right
+        b = y.left
+
+        # ביצוע הגלגול
+        y.left = x
+        x.right = b
+
+        y.parent = x.parent
+        x.parent = y
+        if b.is_real_node():
+            b.parent = x
+
+        if y.parent is None:
+            self.root = y
+        elif y.parent.left is x:
+            y.parent.left = y
+        else:
+            y.parent.right = y
+
+        self._update_node(x)
+        self._update_node(y)
+        return y
