@@ -32,7 +32,7 @@ class AVLNode:
             self.height = -1
             self.size = 0
 
-def is_real_node(self) -> bool:
+    def is_real_node(self) -> bool:
         """Return True for a real node and False for the virtual node."""
         return self.value is not None
 
@@ -54,7 +54,6 @@ class TreeList:
         self.first_node: AVLNode | None = None
         self.last_node: AVLNode | None = None
         self.size = 0
-        
 
     def length(self) -> int:
         """Return the number of items."""
@@ -66,7 +65,24 @@ class TreeList:
         For an invalid index, return None as the node and count the path
         through the virtual gap. An empty tree has search_time 1.
         """
-        pass
+        if self.root is None or not self.root.is_real_node():
+            return None, 1
+
+        curr = self.root
+        search_time = 1
+
+        while curr.is_real_node():
+            left_size = curr.left.size
+            if i == left_size:
+                return curr, search_time
+            elif i < left_size:
+                curr = curr.left
+            else:
+                i -= left_size + 1
+                curr = curr.right
+            search_time += 1
+
+        return None, search_time
 
     def finger_retrieve(self, i: int) -> tuple[AVLNode | None, int]:
         """Return (node, search_time) for index i, starting at the first node.
@@ -189,7 +205,22 @@ class TreeList:
 
     def list_to_array(self) -> list[str]:
         """Return values in index order."""
-        pass
+        result: list[str] = []
+        if self.root is None or not self.root.is_real_node():
+            return result
+
+        stack: list[AVLNode] = []
+        curr = self.root
+
+        while (curr is not None and curr.is_real_node()) or stack:
+            while curr is not None and curr.is_real_node():
+                stack.append(curr)
+                curr = curr.left
+            curr = stack.pop()
+            result.append(curr.value)
+            curr = curr.right
+
+        return result
 
     def first(self) -> AVLNode | None:
         """Return the first node, or None if empty."""
@@ -280,7 +311,6 @@ class TreeList:
         y = x.right
         b = y.left
 
-        # ביצוע הגלגול
         y.left = x
         x.right = b
 
