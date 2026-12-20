@@ -32,7 +32,7 @@ class AVLNode:
             self.height = -1
             self.size = 0
 
-def is_real_node(self) -> bool:
+    def is_real_node(self) -> bool:
         """Return True for a real node and False for the virtual node."""
         return self.value is not None
 
@@ -54,7 +54,6 @@ class TreeList:
         self.first_node: AVLNode | None = None
         self.last_node: AVLNode | None = None
         self.size = 0
-        
 
     def length(self) -> int:
         """Return the number of items."""
