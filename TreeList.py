@@ -226,9 +226,11 @@ class TreeList:
         if self.root is None:
             self.root = new_node
             self.first_node = new_node
+            self.last_node = new_node
             self.size = 1
             return new_node, 1, 0, 0, 0
 
+        orig_i = i
         search_time = 1
         spine_node = None
 
@@ -238,6 +240,7 @@ class TreeList:
             new_node.parent = curr
             self.first_node = new_node
             start_node = curr
+            search_time += 1
         else:
             curr = self.first_node
             left_size = 0
@@ -254,6 +257,7 @@ class TreeList:
                 curr.right = new_node
                 new_node.parent = curr
                 start_node = curr
+                search_time += 1
             else:
                 curr = curr.right
                 search_time += 1
@@ -264,6 +268,7 @@ class TreeList:
                             curr.left = new_node
                             new_node.parent = curr
                             start_node = curr
+                            search_time += 1
                             break
                         curr = curr.left
                     else:
@@ -272,9 +277,13 @@ class TreeList:
                             curr.right = new_node
                             new_node.parent = curr
                             start_node = curr
+                            search_time += 1
                             break
                         curr = curr.right
                     search_time += 1
+
+        if orig_i == self.size:
+            self.last_node = new_node
 
         self.size += 1
         rotations, upwards_traversals, size_updates = self._rebalance_finger(
@@ -289,7 +298,6 @@ class TreeList:
         rotations = 0
         upwards_traversals = 0
         size_updates = 0
-        height_fixed = False
         on_left_spine = spine_node is None
 
         curr = start_node
@@ -297,43 +305,47 @@ class TreeList:
             if curr is spine_node:
                 on_left_spine = True
 
-            if self.is_lazy and on_left_spine and height_fixed:
-                break
-
-            upwards_traversals += 1
             old_height = curr.height
-
+            curr.height = 1 + max(curr.left.height, curr.right.height)
             if not (self.is_lazy and on_left_spine):
                 curr.size = 1 + curr.left.size + curr.right.size
-                size_updates += 1
 
-            if not height_fixed:
-                curr.height = 1 + max(curr.left.height, curr.right.height)
-                bf = self._get_bf(curr)
+            bf = self._get_bf(curr)
 
-                if bf > 1:
+            if abs(bf) < 2:
+                if curr.height == old_height:
+                    curr = curr.parent
+                    break
+                upwards_traversals += 1
+                curr = curr.parent
+            else:
+                if bf == 2:
                     if self._get_bf(curr.left) < 0:
                         self._rotate_left(curr.left)
-                        self._rotate_right(curr)
+                        new_subroot = self._rotate_right(curr)
                         rotations += 2
                     else:
-                        self._rotate_right(curr)
+                        new_subroot = self._rotate_right(curr)
                         rotations += 1
-                    height_fixed = True
-                    curr = curr.parent
-                elif bf < -1:
+                else:
                     if self._get_bf(curr.right) > 0:
                         self._rotate_right(curr.right)
-                        self._rotate_left(curr)
+                        new_subroot = self._rotate_left(curr)
                         rotations += 2
                     else:
-                        self._rotate_left(curr)
+                        new_subroot = self._rotate_left(curr)
                         rotations += 1
-                    height_fixed = True
-                    curr = curr.parent
-                elif curr.height == old_height:
-                    height_fixed = True
 
+                curr = new_subroot.parent
+                break
+
+        while curr is not None:
+            if curr is spine_node:
+                on_left_spine = True
+            if self.is_lazy and on_left_spine:
+                break
+            curr.size = 1 + curr.left.size + curr.right.size
+            size_updates += 1
             curr = curr.parent
 
         return rotations, upwards_traversals, size_updates
