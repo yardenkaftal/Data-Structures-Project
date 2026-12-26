@@ -85,11 +85,36 @@ class TreeList:
         return None, search_time
 
     def finger_retrieve(self, i: int) -> tuple[AVLNode | None, int]:
-        """Return (node, search_time) for index i, starting at the first node.
+        """Return (node, search_time) for index i starting from first_node."""
+        if self.root is None or i < 0 or i >= self.size:
+            return None, 1
 
-        Use the same conventions as retrieve for missing indices and empty trees.
-        """
-        pass
+        curr = self.first_node
+        search_time = 1
+        left_size = 0
+
+        while i >= left_size + 1 + curr.right.size:
+            left_size += 1 + curr.right.size
+            curr = curr.parent
+            search_time += 1
+
+        if i == left_size:
+            return curr, search_time
+
+        i -= left_size + 1
+        curr = curr.right
+        search_time += 1
+
+        while True:
+            l_size = curr.left.size
+            if i == l_size:
+                return curr, search_time
+            if i < l_size:
+                curr = curr.left
+            else:
+                i -= l_size + 1
+                curr = curr.right
+            search_time += 1
 
     def insert(self, i: int, s: str) -> tuple[AVLNode, int, int, int, int]:
         """Insert value s at index i, starting the search at the root.
@@ -192,12 +217,126 @@ class TreeList:
 
         return (new_node, search_time, rotations, upwards_traversals, size_updates)
 
-    def finger_insert(self, i: int, s: str) -> tuple[AVLNode, int, int, int, int]:
-        """Insert value s at index i, starting the search at the first node.
+    def finger_insert(
+        self, i: int, s: str
+    ) -> tuple[AVLNode, int, int, int, int]:
+        """Insert s at index i starting from first_node."""
+        new_node = self._create_node(s)
 
-        Return the same five items as insert.
-        """
-        pass
+        if self.root is None:
+            self.root = new_node
+            self.first_node = new_node
+            self.size = 1
+            return new_node, 1, 0, 0, 0
+
+        search_time = 1
+        spine_node = None
+
+        if i == 0:
+            curr = self.first_node
+            curr.left = new_node
+            new_node.parent = curr
+            self.first_node = new_node
+            start_node = curr
+        else:
+            curr = self.first_node
+            left_size = 0
+
+            while curr.parent is not None and i > left_size + 1 + curr.right.size:
+                left_size += 1 + curr.right.size
+                curr = curr.parent
+                search_time += 1
+
+            spine_node = curr
+            rel_i = i - (left_size + 1)
+
+            if not curr.right.is_real_node():
+                curr.right = new_node
+                new_node.parent = curr
+                start_node = curr
+            else:
+                curr = curr.right
+                search_time += 1
+                while True:
+                    l_size = curr.left.size
+                    if rel_i <= l_size:
+                        if not curr.left.is_real_node():
+                            curr.left = new_node
+                            new_node.parent = curr
+                            start_node = curr
+                            break
+                        curr = curr.left
+                    else:
+                        rel_i -= l_size + 1
+                        if not curr.right.is_real_node():
+                            curr.right = new_node
+                            new_node.parent = curr
+                            start_node = curr
+                            break
+                        curr = curr.right
+                    search_time += 1
+
+        self.size += 1
+        rotations, upwards_traversals, size_updates = self._rebalance_finger(
+            start_node, spine_node
+        )
+        return new_node, search_time, rotations, upwards_traversals, size_updates
+
+    def _rebalance_finger(
+        self, start_node: AVLNode, spine_node: AVLNode | None
+    ) -> tuple[int, int, int]:
+        """Rebalance and update sizes upwards, respecting is_lazy."""
+        rotations = 0
+        upwards_traversals = 0
+        size_updates = 0
+        height_fixed = False
+        on_left_spine = spine_node is None
+
+        curr = start_node
+        while curr is not None:
+            if curr is spine_node:
+                on_left_spine = True
+
+            if self.is_lazy and on_left_spine and height_fixed:
+                break
+
+            upwards_traversals += 1
+            old_height = curr.height
+
+            if not (self.is_lazy and on_left_spine):
+                curr.size = 1 + curr.left.size + curr.right.size
+                size_updates += 1
+
+            if not height_fixed:
+                curr.height = 1 + max(curr.left.height, curr.right.height)
+                bf = self._get_bf(curr)
+
+                if bf > 1:
+                    if self._get_bf(curr.left) < 0:
+                        self._rotate_left(curr.left)
+                        self._rotate_right(curr)
+                        rotations += 2
+                    else:
+                        self._rotate_right(curr)
+                        rotations += 1
+                    height_fixed = True
+                    curr = curr.parent
+                elif bf < -1:
+                    if self._get_bf(curr.right) > 0:
+                        self._rotate_right(curr.right)
+                        self._rotate_left(curr)
+                        rotations += 2
+                    else:
+                        self._rotate_left(curr)
+                        rotations += 1
+                    height_fixed = True
+                    curr = curr.parent
+                elif curr.height == old_height:
+                    height_fixed = True
+
+            curr = curr.parent
+
+        return rotations, upwards_traversals, size_updates
 
     def delete(self, x: AVLNode):
         """Delete the given node by reference."""
