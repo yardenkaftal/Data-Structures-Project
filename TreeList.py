@@ -86,14 +86,17 @@ class TreeList:
 
     def finger_retrieve(self, i: int) -> tuple[AVLNode | None, int]:
         """Return (node, search_time) for index i starting from first_node."""
-        if self.root is None or i < 0 or i >= self.size:
+        if self.root is None or not self.root.is_real_node():
             return None, 1
+
+        if i < 0:
+            return None, 2
 
         curr = self.first_node
         search_time = 1
         left_size = 0
 
-        while i >= left_size + 1 + curr.right.size:
+        while curr.parent is not None and i >= left_size + 1 + curr.right.size:
             left_size += 1 + curr.right.size
             curr = curr.parent
             search_time += 1
@@ -105,7 +108,7 @@ class TreeList:
         curr = curr.right
         search_time += 1
 
-        while True:
+        while curr.is_real_node():
             l_size = curr.left.size
             if i == l_size:
                 return curr, search_time
@@ -115,6 +118,8 @@ class TreeList:
                 i -= l_size + 1
                 curr = curr.right
             search_time += 1
+
+        return None, search_time
 
     def insert(self, i: int, s: str) -> tuple[AVLNode, int, int, int, int]:
         """Insert value s at index i, starting the search at the root.
@@ -217,9 +222,7 @@ class TreeList:
 
         return (new_node, search_time, rotations, upwards_traversals, size_updates)
 
-    def finger_insert(
-        self, i: int, s: str
-    ) -> tuple[AVLNode, int, int, int, int]:
+    def finger_insert(self, i: int, s: str) -> tuple[AVLNode, int, int, int, int]:
         """Insert s at index i starting from first_node."""
         new_node = self._create_node(s)
 
