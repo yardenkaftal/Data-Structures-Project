@@ -352,7 +352,120 @@ class TreeList:
 
     def delete(self, x: AVLNode):
         """Delete the given node by reference."""
-        pass
+        if x is None or not x.is_real_node() or self.root is None:
+            return
+        if x is not self.root and x.parent is None:
+            return
+
+        if self.size == 1:
+            if x is not self.root:
+                return
+            self.root = None
+            self.first_node = None
+            self.last_node = None
+            self.size = 0
+            x.parent = None
+            x.left = self.virtual
+            x.right = self.virtual
+            x.height = 0
+            x.size = 1
+            return
+
+        if x is self.first_node:
+            if x.right.is_real_node():
+                self.first_node = self._min_node(x.right)
+            else:
+                self.first_node = x.parent
+
+        if x is self.last_node:
+            if x.left.is_real_node():
+                self.last_node = self._max_node(x.left)
+            else:
+                self.last_node = x.parent
+
+        has_left = x.left.is_real_node()
+        has_right = x.right.is_real_node()
+
+        if not has_left and not has_right:
+            rebalance_start = x.parent
+            self._replace_child(x.parent, x, self.virtual)
+        elif not has_left:
+            rebalance_start = x.parent
+            self._replace_child(x.parent, x, x.right)
+        elif not has_right:
+            rebalance_start = x.parent
+            self._replace_child(x.parent, x, x.left)
+        else:
+            s = self._min_node(x.right)
+            if s is x.right:
+                self._replace_child(x.parent, x, s)
+                s.left = x.left
+                x.left.parent = s
+                rebalance_start = s
+            else:
+                s_parent = s.parent
+                self._replace_child(s_parent, s, s.right)
+                self._replace_child(x.parent, x, s)
+                s.left = x.left
+                x.left.parent = s
+                s.right = x.right
+                x.right.parent = s
+                rebalance_start = s_parent
+
+        x.parent = None
+        x.left = self.virtual
+        x.right = self.virtual
+        x.height = 0
+        x.size = 1
+
+        self.size -= 1
+        self._rebalance_delete(rebalance_start)
+
+    def _min_node(self, node: AVLNode) -> AVLNode:
+        """Return the leftmost real node in the subtree rooted at node."""
+        curr = node
+        while curr.left.is_real_node():
+            curr = curr.left
+        return curr
+
+    def _max_node(self, node: AVLNode) -> AVLNode:
+        """Return the rightmost real node in the subtree rooted at node."""
+        curr = node
+        while curr.right.is_real_node():
+            curr = curr.right
+        return curr
+
+    def _replace_child(
+        self, parent: AVLNode | None, old_child: AVLNode, new_child: AVLNode
+    ) -> None:
+        """Replace old_child with new_child under parent (or update root)."""
+        if parent is None:
+            self.root = new_child if new_child.is_real_node() else None
+        elif parent.left is old_child:
+            parent.left = new_child
+        else:
+            parent.right = new_child
+
+        if new_child.is_real_node():
+            new_child.parent = parent
+
+    def _rebalance_delete(self, start_node: AVLNode | None) -> None:
+        """Rebalance AVL tree and update height/size from start_node up to root."""
+        curr = start_node
+        while curr is not None:
+            self._update_node(curr)
+            bf = self._get_bf(curr)
+
+            if bf == 2:
+                if self._get_bf(curr.left) < 0:
+                    self._rotate_left(curr.left)
+                curr = self._rotate_right(curr)
+            elif bf == -2:
+                if self._get_bf(curr.right) > 0:
+                    self._rotate_right(curr.right)
+                curr = self._rotate_left(curr)
+
+            curr = curr.parent
 
     def list_to_array(self) -> list[str]:
         """Return values in index order."""
